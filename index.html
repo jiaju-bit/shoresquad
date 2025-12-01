@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Rally your crew, track weather, and hit the next beach cleanup with ShoreSquad - your dope map app for eco-action!">
+    <meta name="theme-color" content="#0066CC">
+    <title>ShoreSquad - Beach Cleanup Made Social</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <!-- Leaflet Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.min.css" />
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <!-- Main Container -->
+    <div id="app" class="app-container">
+        <!-- Header -->
+        <header class="header" role="banner">
+            <div class="header-content">
+                <h1 class="logo">🌊 ShoreSquad</h1>
+                <button id="notificationBtn" class="notification-btn" aria-label="Notifications">
+                    <span class="notification-icon">🔔</span>
+                    <span class="notification-badge" id="notificationBadge" aria-hidden="true">0</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content" role="main">
+            <!-- Navigation Tabs -->
+            <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+                <button class="nav-btn active" data-tab="map" aria-label="Map View" aria-selected="true">
+                    <span class="nav-icon">🗺️</span>
+                    <span class="nav-label">Map</span>
+                </button>
+                <button class="nav-btn" data-tab="weather" aria-label="Weather" aria-selected="false">
+                    <span class="nav-icon">⛅</span>
+                    <span class="nav-label">Weather</span>
+                </button>
+                <button class="nav-btn" data-tab="crew" aria-label="Crew" aria-selected="false">
+                    <span class="nav-icon">👥</span>
+                    <span class="nav-label">Crew</span>
+                </button>
+                <button class="nav-btn" data-tab="profile" aria-label="Profile" aria-selected="false">
+                    <span class="nav-icon">👤</span>
+                    <span class="nav-label">Profile</span>
+                </button>
+            </nav>
+
+            <!-- Tab Sections -->
+            <!-- Map Tab -->
+            <section id="map-tab" class="tab-section active" role="tabpanel" aria-labelledby="map-btn">
+                <div id="map" class="map-container"></div>
+                <div class="action-fab">
+                    <button id="createEventBtn" class="fab-primary" aria-label="Create new beach cleanup event">
+                        <span class="fab-icon">+</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Weather Tab -->
+            <section id="weather-tab" class="tab-section" role="tabpanel" aria-labelledby="weather-btn">
+                <div class="weather-container">
+                    <div id="weatherContent" class="weather-content">
+                        <p>Loading weather data...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Crew Tab -->
+            <section id="crew-tab" class="tab-section" role="tabpanel" aria-labelledby="crew-btn">
+                <div class="crew-container">
+                    <h2>My Crew</h2>
+                    <div id="crewList" class="crew-list">
+                        <p class="empty-state">No crew members yet. Invite your squad!</p>
+                    </div>
+                    <button id="inviteBtn" class="btn-primary" aria-label="Invite crew members">
+                        Invite Crew
+                    </button>
+                </div>
+            </section>
+
+            <!-- Profile Tab -->
+            <section id="profile-tab" class="tab-section" role="tabpanel" aria-labelledby="profile-btn">
+                <div class="profile-container">
+                    <div class="profile-header">
+                        <div class="avatar" id="userAvatar">👤</div>
+                        <h2 id="userName">Welcome to ShoreSquad</h2>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="stat-card">
+                            <span class="stat-value" id="cleanupCount">0</span>
+                            <span class="stat-label">Cleanups</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="impactValue">0</span>
+                            <span class="stat-label">Impact</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="streakCount">0</span>
+                            <span class="stat-label">Streak</span>
+                        </div>
+                    </div>
+                    <button id="loginBtn" class="btn-primary" aria-label="Login to your account">
+                        Login / Sign Up
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal for Event Creation -->
+    <div id="eventModal" class="modal" role="dialog" aria-labelledby="eventModalTitle" aria-hidden="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="eventModalTitle">Create Cleanup Event</h2>
+                <button class="modal-close" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="eventForm" class="event-form">
+                <div class="form-group">
+                    <label for="eventName">Event Name:</label>
+                    <input type="text" id="eventName" placeholder="e.g., Bondi Beach Cleanup" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventDate">Date:</label>
+                    <input type="date" id="eventDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventTime">Time:</label>
+                    <input type="time" id="eventTime" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventDescription">Description:</label>
+                    <textarea id="eventDescription" placeholder="Tell us about the cleanup" rows="4"></textarea>
+                </div>
+                <button type="submit" class="btn-primary">Create Event</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
