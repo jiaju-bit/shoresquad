@@ -34,7 +34,6 @@ const appState = {
 const elements = {
     navBtns: document.querySelectorAll('.nav-btn'),
     tabSections: document.querySelectorAll('.tab-section'),
-    mapContainer: document.getElementById('map'),
     weatherContent: document.getElementById('weatherContent'),
     crewList: document.getElementById('crewList'),
     userName: document.getElementById('userName'),
@@ -43,6 +42,7 @@ const elements = {
     impactValue: document.getElementById('impactValue'),
     streakCount: document.getElementById('streakCount'),
     createEventBtn: document.getElementById('createEventBtn'),
+    joinCleanupBtn: document.getElementById('joinCleanupBtn'),
     eventModal: document.getElementById('eventModal'),
     eventForm: document.getElementById('eventForm'),
     modalClose: document.querySelector('.modal-close'),
@@ -60,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('ShoreSquad App Initializing...');
     
     initializeNavigation();
-    initializeMap();
     fetchWeatherData();
     loadLocalStorage();
     updateUIState();
@@ -75,7 +74,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     lat: position.coords.latitude,
                     lng: position.coords.longitude
                 };
-                updateMapCenter();
             },
             error => console.log('Geolocation access denied:', error)
         );
@@ -110,9 +108,7 @@ function switchTab(tabName) {
     });
     
     // Trigger specific actions based on tab
-    if (tabName === 'map' && appState.map) {
-        setTimeout(() => appState.map.invalidateSize(), 100);
-    } else if (tabName === 'weather') {
+    if (tabName === 'weather') {
         renderWeather();
     }
     
@@ -121,104 +117,19 @@ function switchTab(tabName) {
 }
 
 // ===================================
-// MAP FUNCTIONALITY (Leaflet.js)
+// MAP FUNCTIONALITY (Google Maps Iframe)
 // ===================================
 
-function initializeMap() {
-    // Initialize Leaflet map
-    appState.map = L.map('map').setView(
-        [appState.currentLocation.lat, appState.currentLocation.lng],
-        12
-    );
-    
-    // Add tile layer from OpenStreetMap
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors',
-        maxZoom: 19,
-        tileSize: 512,
-        zoomOffset: -1
-    }).addTo(appState.map);
-    
-    // Add user location marker
-    L.circleMarker(
-        [appState.currentLocation.lat, appState.currentLocation.lng],
-        {
-            radius: 8,
-            fillColor: '#00BCD4',
-            color: '#0066CC',
-            weight: 3,
-            opacity: 1,
-            fillOpacity: 0.8
-        }
-    ).addTo(appState.map).bindPopup('📍 Your Location');
-    
-    // Add sample beach cleanup events
-    addSampleEvents();
-}
-
-function addSampleEvents() {
-    const sampleEvents = [
-        {
-            id: 1,
-            name: 'East Coast Beach Cleanup',
-            lat: 1.3021,
-            lng: 103.8626,
-            date: '2025-12-08',
-            participants: 12,
-            impact: 50
-        },
-        {
-            id: 2,
-            name: 'Pulau Ubin Coastal Clean',
-            lat: 1.4043,
-            lng: 103.9417,
-            date: '2025-12-15',
-            participants: 8,
-            impact: 35
-        },
-        {
-            id: 3,
-            name: 'Sentosa Marine Restoration',
-            lat: 1.2497,
-            lng: 103.8269,
-            date: '2025-12-22',
-            participants: 20,
-            impact: 80
-        }
-    ];
-    
-    sampleEvents.forEach(event => {
-        appState.events.push(event);
-        
-        const marker = L.marker([event.lat, event.lng], {
-            icon: L.icon({
-                iconUrl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRleHQgeT0iMTgiIGZvbnQtc2l6ZT0iMjAiPkMg</base64Encode9udCkjJ+KIkeKIkS+KIkU=</base64Encode9udCkjJ+KIkeKIkS+KIkU=',
-                iconSize: [32, 32],
-                iconAnchor: [16, 32]
-            })
-        }).addTo(appState.map);
-        
-        const popup = `
-            <div class="event-popup">
-                <strong>${event.name}</strong><br>
-                📅 ${event.date}<br>
-                👥 ${event.participants} participants<br>
-                🌍 Impact: ${event.impact}kg
-            </div>
-        `;
-        
-        marker.bindPopup(popup);
-    });
-}
-
-function updateMapCenter() {
-    if (appState.map) {
-        appState.map.setView(
-            [appState.currentLocation.lat, appState.currentLocation.lng],
-            12
-        );
-    }
-}
+// Google Maps is now embedded via iframe for next cleanup spot
+// Pasir Ris location: 1.381497, 103.955574
+const nextCleanupSpot = {
+    name: 'Pasir Ris',
+    location: 'Street View Asia',
+    lat: 1.381497,
+    lng: 103.955574,
+    date: 'TBA',
+    description: 'Join us for beach cleanup at Pasir Ris!'
+};
 
 // ===================================
 // WEATHER FUNCTIONALITY
@@ -310,6 +221,11 @@ function setupEventListeners() {
         elements.createEventBtn.addEventListener('click', openEventModal);
     }
     
+    // Join Pasir Ris cleanup event
+    if (elements.joinCleanupBtn) {
+        elements.joinCleanupBtn.addEventListener('click', handleJoinCleanup);
+    }
+    
     if (elements.eventForm) {
         elements.eventForm.addEventListener('submit', handleEventSubmit);
     }
@@ -378,19 +294,35 @@ function handleEventSubmit(e) {
     };
     
     appState.events.push(newEvent);
-    
-    // Add marker to map
-    if (appState.map) {
-        L.marker([newEvent.lat, newEvent.lng])
-            .addTo(appState.map)
-            .bindPopup(`<strong>${newEvent.name}</strong><br>${newEvent.date} at ${newEvent.time}`);
-    }
-    
     closeEventModal();
     showNotification(`✅ Event "${eventName}" created!`);
-    
-    // Update localStorage
     saveLocalStorage();
+}
+
+// ===================================
+// CLEANUP EVENT HANDLERS
+// ===================================
+
+function handleJoinCleanup() {
+    if (!appState.user.isLoggedIn) {
+        showNotification('📍 Please login to join the cleanup!');
+        setTimeout(() => {
+            document.querySelector('[data-tab="profile"]').click();
+        }, 500);
+        return;
+    }
+    
+    appState.user.cleanupCount += 1;
+    appState.user.impactValue = appState.user.cleanupCount * 15;
+    
+    if (appState.user.streak === 0) {
+        appState.user.streak = 1;
+    }
+    
+    updateUIState();
+    saveLocalStorage();
+    
+    showNotification(`🌊 Awesome! You've joined the Pasir Ris cleanup! Total cleanups: ${appState.user.cleanupCount}`);
 }
 
 // ===================================
